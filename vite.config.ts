@@ -10,6 +10,6 @@ export default defineConfig(({ command, mode, isPreview }) => {
   return {
     base: command === 'build' || isPreview ? `${site.pathname.replace(/\/$/, '')}/` : '/',
     plugins: [react()],
-    build: { rolldownOptions: { input: { home: page('./index.html'), courses: page('./courses/index.html') } } },
+    build: { rolldownOptions: { input: { home: page('./index.html'), courses: page('./courses/index.html'), accessibility: page('./accessibility/index.html') } } },
   }
 })

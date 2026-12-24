@@ -51,12 +51,13 @@ function growth(e: Edges, u: number, v: number) {
   return { ang: tan - dir * (laid * Math.PI) / 180, dir }
 }
 
-export function makeHairs(e: Edges, count: number, seed = 7): Hair[] {
+/** `tight`: every hair ends inside the outline, for drawings where the line itself is visible. */
+export function makeHairs(e: Edges, count: number, seed = 7, tight = false): Hair[] {
   const r = rng(seed), W = widthOf(e), out: Hair[] = []
   for (let i = 0; i < count; i++) {
     const u = clamp(((i + r()) / count) * 1.0, 0.004, 0.992)
     if (u < 0.05 && r() < 0.3) continue
-    const v = Math.pow(r(), 0.9) * 0.97 - 0.09 // roots start a touch below the line, because hairs are thinnest at the root
+    const v = Math.pow(r(), 0.9) * (tight ? 0.94 : 0.97) - (tight ? 0.05 : 0.09) // roots start a touch below the line, because hairs are thinnest at the root
     const t = sample(e.top, u), b = sample(e.bottom, u)
     const x = mix(b[0], t[0], v), y = mix(b[1], t[1], v)
     const { ang, dir } = growth(e, u, v)
@@ -65,9 +66,9 @@ export function makeHairs(e: Edges, count: number, seed = 7): Hair[] {
     const a = ang + j
     const rise = Math.max(0.18, Math.abs(Math.sin(a)))
     let len = W * (0.155 - 0.06 * u) * (0.74 + 0.46 * r())
-    len = Math.min(len, ((1 - v) * H + H * 0.14 + W * 0.006) / rise)
-    len = Math.min(len, (1 - u) * W * 0.95 + W * 0.03)
-    len = Math.max(len, W * 0.022)
+    len = Math.min(len, ((1 - v) * H + (tight ? 0 : H * 0.14 + W * 0.006)) / rise)
+    len = Math.min(len, (1 - u) * W * 0.95 + (tight ? 0.004 : W * 0.03))
+    len = Math.max(len, W * (tight ? 0.012 : 0.022))
     out.push({
       u, v, x, y, ang: a, len, bend: dir * (0.07 + 0.09 * r()) * (1 - 0.4 * u),
       w: W * 0.0044 * (0.62 + 0.62 * r()) * (1 - 0.35 * u) * (u < 0.08 ? 0.75 : 1),
@@ -153,13 +154,27 @@ export function paramBrow(p: { arch: number; thick: number; drop: number; peak: 
 
 export const mapEdges = (e: Edges, f: (p: Pt) => Pt): Edges => ({ top: e.top.map(f), bottom: e.bottom.map(f) })
 
-/* הקווים האמיתיים של הגבות בתמונת הפתיח, בפיקסלים של התמונה (2048×1420). */
-export const PHOTO = { w: 2048, h: 1420 }
+/* הקווים האמיתיים של הגבות בתמונת הפתיח (hero.webp), בפיקסלים של התמונה. מחליפים תמונה? משרטטים מחדש רק כאן. */
+export const PHOTO = {
+  w: 1940, h: 1440, eyes: 760,
+  left: {
+    top: [[848, 596], [811, 582], [762, 582], [714, 579], [665, 574], [617, 570], [575, 570], [534, 572], [492, 585], [450, 606], [413, 635], [381, 662], [351, 693]],
+    bottom: [[848, 707], [818, 715], [776, 709], [728, 698], [679, 690], [631, 683], [582, 680], [534, 676], [492, 678], [450, 678], [416, 679], [385, 685], [351, 696]],
+  } as Edges,
+  right: {
+    top: [[1088, 610], [1109, 593], [1150, 585], [1199, 579], [1254, 575], [1310, 571], [1365, 568], [1420, 568], [1476, 572], [1531, 585], [1587, 613], [1635, 649], [1682, 690]],
+    bottom: [[1070, 700], [1102, 719], [1143, 718], [1192, 707], [1247, 693], [1303, 683], [1358, 675], [1414, 667], [1469, 662], [1524, 661], [1580, 671], [1632, 683], [1682, 693]],
+  } as Edges,
+}
+
+/* צורת הגבה של שאר הציורים באתר */
 export const LEFT: Edges = {
   top: [[922, 606], [880, 574], [831, 571], [757, 569], [683, 562], [609, 556], [535, 550], [461, 550], [387, 556], [313, 582], [239, 628], [183, 690], [142, 736]],
   bottom: [[905, 745], [868, 752], [820, 750], [750, 737], [680, 721], [609, 706], [535, 694], [461, 692], [387, 690], [313, 695], [239, 712], [186, 729], [142, 740]],
 }
-export const RIGHT: Edges = {
-  top: [[1212, 606], [1250, 580], [1290, 574], [1345, 569], [1407, 562], [1475, 559], [1542, 555], [1610, 550], [1677, 560], [1745, 582], [1812, 628], [1860, 690], [1897, 746]],
-  bottom: [[1192, 748], [1235, 764], [1285, 754], [1345, 737], [1407, 716], [1475, 700], [1542, 688], [1610, 680], [1677, 681], [1745, 690], [1812, 711], [1860, 734], [1897, 749]],
+
+/* גבה "לפי הספר": ראש, קשת וזנב בדיוק על קווי המיפוי. ראש מימין, זנב משמאל. */
+export const IDEAL: Edges = {
+  top: [[848, 604], [811, 594], [762, 590], [714, 585], [665, 579], [617, 573], [575, 568], [534, 565], [500, 564], [450, 580], [398, 616], [357, 658], [322, 693]],
+  bottom: [[848, 706], [818, 712], [776, 707], [728, 697], [679, 687], [631, 678], [582, 671], [534, 665], [492, 662], [450, 662], [405, 668], [360, 682], [322, 696]],
 }

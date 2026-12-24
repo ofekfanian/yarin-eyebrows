@@ -1,21 +1,29 @@
 import { useMemo, useRef } from 'react'
 import { motion, useScroll, useTransform } from 'motion/react'
-import { LEFT, PHOTO, RIGHT, TONES, clamp, comb, drawHair, makeHairs, mix, outline, pathOf, sample, settle, smooth, type Hair, type Pt } from '../lib/brow'
+import { PHOTO, TONES, clamp, comb, drawHair, makeHairs, mix, outline, pathOf, sample, settle, smooth, type Hair, type Pt } from '../lib/brow'
 import { useCalm, useCanvas } from '../lib/hooks'
 import { studio, waLink } from '../content'
 import { asset } from '../lib/asset'
+import { Letters } from './Logo'
 import { Pen, Spoolie } from './Tools'
 import { ShinyButton } from './ui/shiny-button'
 
-const START = 0.5, EACH = 1.55, DONE = START + EACH * 2 + 0.35
-const OUT = [RIGHT, LEFT].map((e) => {
-  const p = e === LEFT ? outline(e).reverse() : outline(e) // same winding, so the two windows merge
+const LEFT = PHOTO.left, RIGHT = PHOTO.right
+const HEAD = RIGHT.bottom[0][0]
+/* everything below is measured from the brows themselves: tail to tail, the point between them, their height */
+const x0 = LEFT.top[12][0], x9 = RIGHT.top[12][0], SPAN = x9 - x0
+const BROW_Y = (sample(RIGHT.top, 0.5)[1] + sample(RIGHT.bottom, 0.5)[1]) / 2 + SPAN * 0.012
+const ONE = (HEAD + x9) / 2
+
+const START = 0.5, EACH = 2.3, DONE = START + EACH + 0.2
+const OUT = [RIGHT].map((e) => {
+  const p = outline(e)
   const c: Pt = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]
-  /* each window starts as the brow outline and relaxes into an ellipse while it grows */
+  /* the window starts as the brow outline and relaxes into an ellipse while it grows */
   const n = p.length
   const o = p.map((_, i): Pt => {
-    const th = e === LEFT ? -((n - 1 - i) / n) * Math.PI * 2 : Math.PI + (i / n) * Math.PI * 2
-    return [c[0] + Math.cos(th) * 390, c[1] + Math.sin(th) * 190]
+    const th = Math.PI + (i / n) * Math.PI * 2
+    return [c[0] + Math.cos(th) * SPAN * 0.222, c[1] + Math.sin(th) * SPAN * 0.108]
   })
   return { p, c, o }
 })
@@ -28,10 +36,17 @@ export function Hero() {
   const img = useRef<HTMLImageElement>(null)
   const pen = useRef<HTMLDivElement>(null)
   const brush = useRef<HTMLDivElement>(null)
-  const title = useRef<HTMLHeadingElement>(null)
   const mouse = useRef({ x: 0, y: 0, vx: 0, vy: 0, on: false, fine: false })
 
-  const brows = useMemo<Hair[][]>(() => [makeHairs(RIGHT, 780, 11), makeHairs(LEFT, 780, 23)], [])
+  const name = useRef<HTMLSpanElement>(null), copy = useRef<HTMLDivElement>(null)
+  /* two layers: a faint soft bed, and many fine hairs that thin out toward the head */
+  const brows = useMemo<Hair[][]>(() => {
+    const soft = (h: Hair) => h.u > 0.2 || h.r < 0.16 + h.u * 4.2
+    return [
+      makeHairs(RIGHT, 620, 5).filter(soft).map((h) => ({ ...h, w: h.w * 2.1 })),
+      makeHairs(RIGHT, 1500, 11).filter(soft).map((h) => ({ ...h, w: h.w * mix(0.5, 0.78, smooth(h.u, 0, 0.22)) })),
+    ]
+  }, [])
 
   const { scrollYProgress } = useScroll({ target: root, offset: ['start start', 'end end'] })
   const copyO = useTransform(() => 1 - smooth(scrollYProgress.get(), 0.035, 0.14))
@@ -46,13 +61,15 @@ export function Hero() {
     const e = smooth(p, 0.12, 0.64)
 
     /* the photo and the drawn brows share one transform, so the drawing sits exactly on the real brows */
-    const s0 = Math.min((w * (tall ? 0.93 : 0.8)) / 1755, (h * 1.5) / 1755)
-    const s1 = tall ? Math.max((h / PHOTO.h) * 1.02, w / 860) : Math.max(w / PHOTO.w, h / PHOTO.h)
+    /* the brow rests above the letters, a quarter wider than they are */
+    const n = name.current!, c = copy.current!, nameW = n.offsetWidth, nameTop = c.offsetTop + n.offsetTop
+    const s0 = (nameW * 1.24) / (x9 - HEAD)
+    const s1 = tall ? Math.max((h / PHOTO.h) * 1.02, w / (SPAN * 0.49)) : Math.max(w / PHOTO.w, h / PHOTO.h)
     const s = s0 * Math.pow(s1 / s0, e)
-    const y0 = h * (tall ? 0.32 : 0.285) - 650 * s0
-    const x1 = tall ? w / 2 - 1530 * s1 : (w - PHOTO.w * s1) / 2
-    const y1 = clamp(h * 0.46 - 780 * s1, h - PHOTO.h * s1, 0)
-    const ox = mix(w / 2 - 1019 * s0, x1, e), mid = mix(y0, y1, e), oy = Math.max(mid, mix(mid, h - PHOTO.h * s, smooth(e, 0.05, 0.4)))
+    const y0 = nameTop - nameW * 0.085 - 719 * s0
+    const x1 = tall ? w / 2 - ONE * s1 : (w - PHOTO.w * s1) / 2
+    const y1 = clamp(h * 0.46 - PHOTO.eyes * s1, h - PHOTO.h * s1, 0)
+    const ox = mix(w / 2 - ONE * s0, x1, e), mid = mix(y0, y1, e), oy = Math.max(mid, mix(mid, h - PHOTO.h * s, smooth(e, 0.05, 0.4)))
 
     /* 1. photo seen through brow-shaped windows that grow until they cover the screen */
     if (photo.current && img.current) {
@@ -74,23 +91,23 @@ export function Hero() {
       ctx.save()
       ctx.translate(ox, oy); ctx.scale(s, s)
       if (m.on && t > DONE - 0.2) {
-        const R = tall ? 190 : 130
+        const R = SPAN * (tall ? 0.108 : 0.074)
         for (const b of brows) comb(b, (m.x - ox) / s, (m.y - oy) / s, m.vx / s, m.vy / s, R)
       }
       /* one automatic pass of the spoolie, so the effect is discovered without a hint */
       const pass = (t - DONE - 0.5) / 1.5
       if (!calm && pass > 0 && pass < 1 && !m.on) {
-        const x = mix(1960, 90, pass)
-        for (const b of brows) comb(b, x, 640 + Math.sin(pass * 14) * 30, -34, -26, 120)
+        const x = mix(x9 + 50, HEAD - 60, pass)
+        for (const b of brows) comb(b, x, BROW_Y + Math.sin(pass * 14) * 24, -28, -21, SPAN * 0.068)
       }
       brows.forEach((b, i) => {
         settle(b, dt)
-        const t0 = START + i * EACH
+        const t0 = START
         for (const q of b) {
           const g = clamp((t - t0 - q.u * EACH * 0.86 - q.r * 0.14) / 0.3)
           if (!g) continue
           ctx.fillStyle = TONES[q.tone]
-          ctx.globalAlpha = fade * (q.u < 0.07 ? 0.72 : 0.93)
+          ctx.globalAlpha = fade * (i ? (q.u < 0.1 ? 0.8 : 0.95) : 0.15)
           drawHair(ctx, q, 1 - (1 - g) ** 3, calm ? 0 : Math.sin(time * 1.1 - q.u * 5 + q.r) * 0.018)
         }
       })
@@ -100,24 +117,22 @@ export function Hero() {
 
     /* 3. the pen follows the front of the drawing */
     if (pen.current) {
-      const i = t < START + EACH ? 0 : 1, f = (t - START - i * EACH) / (EACH * 0.86)
+      const f = (t - START) / (EACH * 0.86)
       const busy = !calm && f > -0.25 && f < 1.06 && t < DONE + 0.2
       pen.current.style.opacity = busy ? '1' : '0'
       if (busy) {
-        const E = i ? LEFT : RIGHT, u = clamp(f), z = (Math.sin(t * 42) + 1) / 2
+        const E = RIGHT, u = clamp(f), z = (Math.sin(t * 42) + 1) / 2
         const a = sample(E.top, u), b = sample(E.bottom, u)
         const lift = f < 0 ? -f * 380 : 0
         pen.current.style.transform = `translate(${ox + s * mix(b[0], a[0], z)}px,${oy + s * (mix(b[1], a[1], z) + lift)}px) rotate(${152 + z * 5}deg)`
       }
     }
     if (brush.current) {
-      const inBand = m.on && m.fine && t > DONE && p < 0.04 && m.y > oy + s * 440 && m.y < oy + s * 850 && m.x > ox + s * 60 && m.x < ox + s * 1980
+      const inBand = m.on && m.fine && t > DONE && p < 0.04 && Math.abs(m.y - oy - s * BROW_Y) < s * SPAN * 0.12 && m.x > ox + s * (HEAD - 60) && m.x < ox + s * (x9 + 50)
       brush.current.style.opacity = inBand ? '1' : '0'
       brush.current.style.transform = `translate(${m.x}px,${m.y}px) rotate(${26 + clamp(m.vx, -30, 30) * 0.7}deg)`
       root.current?.classList.toggle('is-brushing', inBand)
     }
-    /* 4. the name gains weight as the brows fill in */
-    if (title.current) title.current.style.fontWeight = String(Math.round(mix(100, 330, smooth(t, START, DONE))))
   })
 
   const move = (ev: React.PointerEvent) => {
@@ -131,15 +146,15 @@ export function Hero() {
     <section data-tone="0.968,0.96" className={`hero ${calm ? 'hero--calm' : ''}`} ref={root} id="top" onPointerMove={move} onPointerLeave={() => { mouse.current.on = false }}>
       <div className="hero__stage">
         <div className="hero__photo" ref={photo}>
-          <img ref={img} src={asset('images/hero.webp')} srcSet={`${asset('images/hero-1200.webp')} 1200w, ${asset('images/hero.webp')} 2048w`} sizes="(max-width: 700px) 1200px, 100vw" alt="תקריב של גבות מעוצבות אחרי טיפול אצל ירין" width={2048} height={1420} fetchPriority="high" />
+          <img ref={img} src={asset('images/hero.webp')} srcSet={`${asset('images/hero-1200.webp')} 1200w, ${asset('images/hero.webp')} 1940w`} sizes="(max-width: 700px) 1200px, 100vw" alt="תקריב של גבות מעוצבות אחרי טיפול אצל ירין" width={1940} height={1440} fetchPriority="high" />
           <div className="hero__shade" />
         </div>
-        <canvas ref={canvas} className="hero__canvas" role="img" aria-label="זוג גבות שמצויר שערה אחר שערה" />
+        <canvas ref={canvas} className="hero__canvas" role="img" aria-label="גבה שמצוירת שערה אחר שערה" />
 
-        <motion.div className="hero__copy" style={calm ? undefined : { opacity: copyO, y: copyY }}>
-          <h1 ref={title}>
-            <span className="hero__name">{studio.name}</span>
-            <span className="hero__what">{studio.tagline}</span>
+        <motion.div ref={copy} className="hero__copy" style={calm ? undefined : { opacity: copyO, y: copyY }}>
+          <h1>
+            <span className="hero__name" ref={name}><Letters /></span>
+            <span className="hero__what">{studio.fullName}, {studio.tagline}</span>
           </h1>
           <p>הקו שמחזיק את כל הפנים, מצויר שערה אחר שערה.</p>
           <div className="hero__cta">
@@ -150,7 +165,7 @@ export function Hero() {
 
         {!calm && (
           <motion.p className="hero__end" style={{ opacity: endO, y: endY }}>
-            הגבות שציירנו עכשיו<br /><b>הן הגבות שלה.</b>
+            הגבה שציירנו עכשיו<br /><b>היא הגבה שלה.</b>
           </motion.p>
         )}
         <div className="hero__pen" ref={pen}><Pen /></div>

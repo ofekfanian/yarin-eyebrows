@@ -19,7 +19,7 @@
   isolation: isolate; position: relative; overflow: hidden; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center;
   min-height: 56px; padding: 0 34px; border: 1.5px solid transparent; border-radius: 360px; outline-offset: 4px;
-  font-family: inherit; font-size: 18px; font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none;
+  font-family: inherit; font-size: calc(18px * var(--fs, 1)); font-weight: 600; line-height: 1.2; white-space: nowrap; text-decoration: none;
   color: var(--fg);
   background:
     linear-gradient(var(--face), var(--face)) padding-box,
@@ -36,7 +36,7 @@
   --dots: var(--accent);
   --gradient-shine: var(--accent);
 }
-.shiny--sm { min-height: 46px; padding: 0 22px; font-size: 16px }
+.shiny--sm { min-height: 46px; padding: 0 22px; font-size: calc(16px * var(--fs, 1)) }
 
 .shiny > span { display: inline-flex; align-items: center; gap: 10px }
 /* physical left/top on purpose: with inline-start the centring breaks in RTL */

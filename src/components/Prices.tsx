@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useScroll, useSpring,
 import { microblading, services, waLink, type Service } from '../content'
 import { useCalm } from '../lib/hooks'
 import { Heading, WaIcon } from './Bits'
-import { iconPaths } from './icons'
+import { icons } from './icons'
 import { ShinyButton } from './ui/shiny-button'
 
 export function Total({ value }: { value: number }) {
@@ -48,9 +48,12 @@ function Card({ s, i, on, toggle, deal }: { s: Service; i: number; on: boolean; 
         <motion.span className="card__flip" animate={{ rotateY: on ? 180 : 0 }} transition={{ type: 'spring', stiffness: 130, damping: 17 }}>
           <span className="card__face">
             <svg className="card__icon" viewBox="0 0 120 120" aria-hidden="true">
-              {iconPaths[s.icon].map((d, n) => (
-                <motion.path key={`${n}-${hover}`} d={d} initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.75, delay: (hover ? 0 : 0.35) + n * 0.09, ease: 'easeInOut' }} />
-              ))}
+              {icons[s.icon].map((m, n) => {
+                const at = (hover ? 0 : 0.35) + n * 0.1
+                return m.fill
+                  ? <motion.path key={`${n}-${hover}`} d={m.d} fill="currentColor" stroke="none" initial={{ opacity: 0 }} whileInView={{ opacity: m.o ?? 1 }} viewport={{ once: true }} transition={{ duration: 0.7, delay: at }} />
+                  : <motion.path key={`${n}-${hover}`} d={m.d} strokeWidth={m.w} strokeOpacity={m.o} initial={{ pathLength: 0, opacity: 0 }} whileInView={{ pathLength: 1, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.8, delay: at, ease: 'easeInOut', opacity: { duration: 0.01, delay: at } }} />
+              })}
             </svg>
             <span className="card__name">{s.name}</span>
             <span className="card__text">{s.text}</span>
@@ -92,7 +95,7 @@ export function Prices({ cart, toggle }: { cart: string[]; toggle: (id: string) 
             <motion.div className="tray" initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 90, opacity: 0 }} transition={{ type: 'spring', stiffness: 220, damping: 24 }}>
               <div className="tray__list" aria-live="polite"><span>הטיפול שלך</span><b>{picked.map((s) => s.name).join(' + ')}</b></div>
               <Total value={sum} />
-              <ShinyButton variant="light" className="tray__go" href={waLink(text)} aria-label="לקביעת תור בוואטסאפ"><WaIcon /> <span className="tray__label">לקביעת תור</span></ShinyButton>
+              <ShinyButton variant="light" className="tray__go" href={waLink(text)} aria-label="לקביעת תור בוואטסאפ, נפתח בחלון חדש"><WaIcon /> <span className="tray__label">לקביעת תור</span></ShinyButton>
             </motion.div>
           )}
         </AnimatePresence>

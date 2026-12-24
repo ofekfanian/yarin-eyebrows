@@ -4,11 +4,10 @@ import { Hero } from './components/Hero'
 import { Process } from './components/Process'
 import { Prices } from './components/Prices'
 import { Gallery } from './components/Gallery'
-import { Faces } from './components/Faces'
 import { Micro } from './components/Micro'
-import { About, Book, Fab, Faq, Footer, Nav, Reviews } from './components/Rest'
+import { About, Book, Faq, Footer, Nav, Reviews } from './components/Rest'
 import { useTone } from './lib/tone'
-import { Thread } from './components/Bits'
+import { Contact, Thread } from './components/Bits'
 
 function Page() {
   const [cart, setCart] = useState<string[]>([])
@@ -22,25 +21,24 @@ function Page() {
   const toggle = (id: string) => setCart((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
   return (
     <>
-      <a className="skip" href="#prices">דילוג לתוכן</a>
+      <a className="skip" href="#main">דילוג לתוכן</a>
       <Nav />
-      <main key={calm ? 'calm' : 'live'}>
+      <main id="main" tabIndex={-1} key={calm ? 'calm' : 'live'}>
         <Hero />
+        <About />
         <Process />
         <Thread />
         <Prices cart={cart} toggle={toggle} />
         <Thread />
         <Gallery />
-        <Faces />
         <Micro />
-        <About />
         <Reviews />
         <Thread />
         <Faq />
         <Book cart={cart} toggle={toggle} />
       </main>
       <Footer />
-      <Fab />
+      <Contact />
     </>
   )
 }

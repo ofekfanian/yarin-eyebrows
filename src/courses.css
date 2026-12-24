@@ -1,9 +1,9 @@
 /* ---------- opening ---------- */
 .c-open { display: grid; grid-template-columns: .8fr 1.2fr; gap: clamp(28px, 5vw, 90px); align-items: center; min-height: 100vh; min-height: 100svh; padding: 110px var(--pad) 60px }
-.c-open h1 { font-size: clamp(76px, 10.4vw, 172px); font-weight: 200; line-height: 1; letter-spacing: -.03em }
-.c-open__copy > p { margin: 18px 0 30px; font-size: clamp(19px, 1.7vw, 24px); max-width: 26ch; color: var(--soft) }
+.c-open h1 { font-size: calc(clamp(76px, 10.4vw, 172px) * var(--fsh, 1)); font-weight: 200; line-height: 1; letter-spacing: -.03em }
+.c-open__copy > p { margin: 18px 0 30px; font-size: calc(clamp(19px, 1.7vw, 24px) * var(--fs, 1)); max-width: 26ch; color: var(--soft) }
 .c-open__cta { display: flex; flex-wrap: wrap; gap: 12px }
-.c-open figcaption { margin-top: 14px; color: var(--soft); font-size: 16px }
+.c-open figcaption { margin-top: 14px; color: var(--soft); font-size: calc(16px * var(--fs, 1)) }
 .sheet { position: relative; aspect-ratio: 1.7; border-radius: 30px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; touch-action: pan-y }
 .sheet canvas { position: absolute; inset: 4%; width: 92%; height: 92% }
 .sheet__pen { position: absolute; top: 4%; left: 4%; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity .3s }
@@ -12,7 +12,7 @@
 /* ---------- syllabus ---------- */
 .syl { padding: var(--gap-y) var(--pad) clamp(40px, 6vw, 90px) }
 .syl__tabs { display: inline-flex; margin-top: 34px; padding: 5px; border-radius: 99px; background: var(--surface); border: 1px solid var(--line) }
-.syl__tabs button { position: relative; min-height: 50px; padding: 0 clamp(18px, 2.4vw, 34px); border-radius: 99px; font-weight: 600; font-size: 18px; transition: color .25s }
+.syl__tabs button { position: relative; min-height: 50px; padding: 0 clamp(18px, 2.4vw, 34px); border-radius: 99px; font-weight: 600; font-size: calc(18px * var(--fs, 1)); transition: color .25s }
 .syl__tabs button > span:last-child { position: relative }
 .syl__tabs [aria-pressed='true'] { color: var(--on-strong) }
 .syl__pill { position: absolute; inset: 0; border-radius: 99px; background: var(--strong) }
@@ -20,16 +20,16 @@
 .syl__art { grid-column: 2; grid-row: 1; position: sticky; top: 20vh; align-self: start; height: 56vh }
 .syl__grid > :not(.syl__art) { grid-column: 1; grid-row: 1 }
 .syl__art canvas { width: 100%; height: calc(100% - 50px) }
-.syl__art p { text-align: center; color: var(--soft); font-size: 20px; font-variant-numeric: tabular-nums; direction: ltr }
-.syl__art b { font-size: 34px; font-weight: 200; color: var(--ink) }
-.syl__who { font-size: clamp(20px, 1.8vw, 25px); max-width: 30ch }
+.syl__art p { text-align: center; color: var(--soft); font-size: calc(20px * var(--fs, 1)); font-variant-numeric: tabular-nums; direction: ltr }
+.syl__art b { font-size: calc(34px * var(--fsh, 1)); font-weight: 200; color: var(--ink) }
+.syl__who { font-size: calc(clamp(20px, 1.8vw, 25px) * var(--fs, 1)); max-width: 30ch }
 .syl__facts { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 22px }
-.syl__facts dt { color: var(--soft); font-size: 15px } .syl__facts dd { margin: 0; font-weight: 600 }
+.syl__facts dt { color: var(--soft); font-size: calc(15px * var(--fs, 1)) } .syl__facts dd { margin: 0; font-weight: 600 }
 .syl__list { margin-top: 5vh }
 .syl__list li { padding: 6.5vh 0; border-top: 1px solid var(--line) }
 /* the title fills in like the brow beside it */
-.syl__list h3 { font-size: clamp(28px, 3.1vw, 48px); line-height: 1.15; font-weight: 200; letter-spacing: -.01em; color: var(--soft); transition: font-weight .5s var(--ease), color .4s }
-.syl__list p { margin-top: 8px; font-size: 19px; max-width: 38ch; color: var(--soft) }
+.syl__list h3 { font-size: calc(clamp(28px, 3.1vw, 48px) * var(--fs, 1)); line-height: 1.15; font-weight: 200; letter-spacing: -.01em; color: var(--soft); transition: font-weight .5s var(--ease), color .4s }
+.syl__list p { margin-top: 8px; font-size: calc(19px * var(--fs, 1)); max-width: 38ch; color: var(--soft) }
 .syl__list .is-on h3 { font-weight: 700; color: var(--ink) }
 .syl__list .is-on p { color: var(--ink) }
 
@@ -41,13 +41,13 @@
 .prac__top--paper { background: linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 26px, linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 26px 100%, var(--surface) }
 .prac__top--paper .mark { color: var(--accent) }
 .prac__top--latex { background: radial-gradient(90% 80% at 34% 22%, var(--surface), transparent 70%), var(--line) }
-.prac__top img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40% }
-.prac h3 { margin-top: 20px; font-size: clamp(26px, 2.4vw, 36px); font-weight: 700; line-height: 1.2 }
-.prac li > p { margin-top: 4px; font-size: 18px; color: var(--soft); max-width: 30ch }
+.prac__top img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 53% }
+.prac h3 { margin-top: 20px; font-size: calc(clamp(26px, 2.4vw, 36px) * var(--fs, 1)); font-weight: 700; line-height: 1.2 }
+.prac li > p { margin-top: 4px; font-size: calc(18px * var(--fs, 1)); color: var(--soft); max-width: 30ch }
 
 @media (max-width: 860px) {
   .c-open { grid-template-columns: 1fr; padding-top: 104px; min-height: 0; align-content: start }
-  .c-open h1 { font-size: 25vw }
+  .c-open h1 { font-size: calc(25vw * var(--fsh, 1)) }
   .sheet { aspect-ratio: .98; border-radius: 24px }
   .syl__tabs { display: flex }
   .syl__tabs button { flex: 1; padding: 0 10px }
@@ -60,3 +60,6 @@
   .prac ol { grid-template-columns: 1fr; gap: 34px }
   .prac__top { aspect-ratio: 1.6 }
 }
+
+html[data-big] .syl__tabs { flex-wrap: wrap; border-radius: 30px }
+html[data-big] .syl__tabs button { flex: 1 1 100% }

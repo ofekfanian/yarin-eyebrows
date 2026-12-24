@@ -27,18 +27,17 @@ function Compare({ w }: { w: Work }) {
     const r = box.current!.getBoundingClientRect(), v = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100))
     x.set(v); if (range.current) range.current.value = String(v)
   }
-  const pos = { '--focus': w.focus, '--focus-desk': w.desk ?? '50% 50%' } as React.CSSProperties
   return (
-    <motion.div className="compare" ref={box} style={pos} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}
+    <motion.div className="compare" ref={box} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}
       onPointerDown={(e) => { drag.current = true; e.currentTarget.setPointerCapture(e.pointerId); to(e) }}
       onPointerMove={(e) => { if (drag.current) to(e) }} onPointerUp={() => { drag.current = false }} onPointerCancel={() => { drag.current = false }}>
-      <img {...pic(w.id, 'before')} sizes="(max-width: 700px) 900px, 92vw" alt={`לפני: ${w.title}`} decoding="async" draggable={false} />
-      <motion.img {...pic(w.id, 'after')} sizes="(max-width: 700px) 900px, 92vw" alt={`אחרי: ${w.title}`} decoding="async" draggable={false} style={{ clipPath: clip }} />
+      <img {...pic(w.id, 'before')} sizes="100vw" alt={`לפני: ${w.title}`} decoding="async" draggable={false} />
+      <motion.img {...pic(w.id, 'after')} sizes="100vw" alt={`אחרי: ${w.title}`} decoding="async" draggable={false} style={{ clipPath: clip }} />
       <span className="compare__tag compare__tag--a">אחרי</span><span className="compare__tag compare__tag--b">לפני</span>
       <motion.div className="compare__line" style={{ left }}>
         <span className="compare__grip"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M13 5 L5 12 L13 19 M27 5 L35 12 L27 19" /></svg></span>
       </motion.div>
-      <input ref={range} className="compare__range" dir="ltr" type="range" min={0} max={100} defaultValue={50} aria-label="הזזת קו ההשוואה בין לפני לאחרי" onChange={(e) => x.set(+e.target.value)} />
+      <input ref={range} className="compare__range" dir="ltr" type="range" min={0} max={100} defaultValue={50} aria-label="קו ההשוואה: 0 מציג את לפני, 100 מציג את אחרי" onChange={(e) => x.set(+e.target.value)} />
     </motion.div>
   )
 }

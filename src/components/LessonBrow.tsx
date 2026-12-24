@@ -10,7 +10,7 @@ const DOTS = [sample(E.top, 0), sample(E.top, 0.62), sample(E.top, 1)]
 export function LessonBrow({ step, total, label }: { step: number; total: number; label: string }) {
   const { calm } = useCalm()
   const canvas = useRef<HTMLCanvasElement>(null), p = useRef(0)
-  const hairs = useMemo(() => makeHairs(E, 760, 19), []), line = useMemo(() => outline(E), [])
+  const hairs = useMemo(() => makeHairs(E, 860, 19, true), []), line = useMemo(() => outline(E), [])
 
   useCanvas(canvas, (ctx, w, h, t, dt) => {
     const to = (step + 1) / total

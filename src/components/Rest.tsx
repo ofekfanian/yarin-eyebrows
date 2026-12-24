@@ -4,14 +4,15 @@ import { faq, microblading, reviews, services, studio, waLink } from '../content
 import { asset } from '../lib/asset'
 import { smooth } from '../lib/brow'
 import { useCalm } from '../lib/hooks'
-import { BrowMark, Heading, WaIcon } from './Bits'
+import { Heading, WaIcon } from './Bits'
+import { Logo } from './Logo'
 import { Total } from './Prices'
 import { ShinyButton } from './ui/shiny-button'
 
 const home = import.meta.env.BASE_URL
 const links = [[`${home}#prices`, 'מחירון'], [`${home}#works`, 'לפני ואחרי'], [`${home}#microblading`, 'מיקרובליידינג'], [`${home}courses/`, 'קורסים'], [`${home}#faq`, 'שאלות']]
 
-export function Nav({ page = 'home' }: { page?: 'home' | 'courses' }) {
+export function Nav({ page = 'home' }: { page?: 'home' | 'courses' | 'accessibility' }) {
   const current = (h: string) => (page === 'courses' && h.endsWith('courses/') ? 'page' as const : undefined)
   const [open, setOpen] = useState(false), [solid, setSolid] = useState(false)
   useEffect(() => {
@@ -26,10 +27,10 @@ export function Nav({ page = 'home' }: { page?: 'home' | 'courses' }) {
   }, [open])
   return (
     <header className={`nav ${solid || open ? 'nav--solid' : ''}`}>
-      <a className="logo" href={page === 'home' ? '#top' : home} aria-label={`${studio.name}, ${studio.tagline}, לראש העמוד`}><BrowMark now /><span>{studio.name}</span></a>
+      <a className="logo" href={page === 'home' ? '#top' : home} aria-label={`${studio.fullName}, ${studio.tagline}, לראש העמוד`}><Logo small /></a>
       <nav className="nav__links" aria-label="ניווט ראשי">{links.map(([h, t]) => <a key={h} href={h} aria-current={current(h)}>{t}</a>)}</nav>
-      {page === 'home' ? <ShinyButton size="sm" href="#book">קביעת תור</ShinyButton> : <ShinyButton size="sm" href="#join">הרשמה לקורס</ShinyButton>}
-      <button className="nav__menu" aria-expanded={open} aria-controls="menu" aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} onClick={() => setOpen(!open)}>
+      {page === 'home' ? <ShinyButton size="sm" href="#book">קביעת תור</ShinyButton> : <ShinyButton size="sm" href={page === 'courses' ? '#join' : `${home}#book`}>{page === 'courses' ? 'הרשמה לקורס' : 'קביעת תור'}</ShinyButton>}
+      <button className="nav__menu" aria-expanded={open} aria-controls={open ? 'menu' : undefined} aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} onClick={() => setOpen(!open)}>
         <svg viewBox="0 0 32 32" aria-hidden="true"><motion.path animate={{ d: open ? 'M7 7 Q16 16 25 25' : 'M4 12 Q15 5 28 13' }} initial={false} /><motion.path animate={{ d: open ? 'M7 25 Q16 16 25 7' : 'M4 21 Q15 14 28 22' }} initial={false} /></svg>
       </button>
       <AnimatePresence>
@@ -52,12 +53,12 @@ export function About() {
   const ty = useTransform(shut, (v) => v * 38), tx = useTransform(shut, (v) => v * 12), rad = useTransform(shut, (v) => 28 + v * 170)
   const open = useMotionTemplate`inset(${ty}% ${tx}% ${ty}% ${tx}% round ${rad}px)`
   return (
-    <section data-tone="0.888,0.9" className="about" ref={ref} aria-labelledby="about-title">
+    <section data-tone="0.957,0.952" className="about" ref={ref} aria-labelledby="about-title">
       <motion.div className="about__pic" style={{ clipPath: open }}>
         <motion.img style={{ y, scale: 1.15 }} src={asset('images/studio.webp')} srcSet={`${asset('images/studio-800.webp')} 800w, ${asset('images/studio.webp')} 1500w`} sizes="(max-width: 860px) 100vw, 50vw" alt="ירין מעצבת גבות ללקוחה בסטודיו, תעודות תלויות על הקיר" loading="lazy" decoding="async" width={1500} height={1707} />
       </motion.div>
       <div className="about__copy">
-        <Heading id="about-title" title="נעים להכיר, ירין רפאל" />
+        <Heading id="about-title" title="נעים להכיר, ירין פאניאן" />
         <p>אני מעצבת ומטפחת גבות. אצלי מתחילים מהגבה שכבר יש לך: מסתכלים על הקו הטבעי, על כיוון הצמיחה ועל הפנים, ורק אז מורידים שערה ראשונה.</p>
         <p>אותה יד עושה הכול, מעיצוב של כמה דקות ועד מיקרובליידינג. המטרה לא משתנה: שיגידו לך שאת נראית טוב, בלי לדעת להצביע על הסיבה.</p>
       </div>
@@ -83,7 +84,7 @@ export function Faq({ items = faq, title = 'שאלות שחוזרות על עצ�
       <div className="faq__list">
         {items.map((f, i) => (
           <div className="faq__row" key={f.q}>
-            <h3><button aria-expanded={open === i} aria-controls={`a${i}`} id={`q${i}`} onClick={() => setOpen(open === i ? null : i)}>
+            <h3><button aria-expanded={open === i} aria-controls={open === i ? `a${i}` : undefined} id={`q${i}`} onClick={() => setOpen(open === i ? null : i)}>
               <span>{f.q}</span>
               <svg viewBox="0 0 40 24" aria-hidden="true"><motion.path initial={false} animate={{ d: open === i ? 'M5 7 Q20 25 35 7' : 'M5 16 Q20 1 35 16' }} transition={{ type: 'spring', stiffness: 260, damping: 18 }} /></svg>
             </button></h3>
@@ -119,7 +120,7 @@ export function Book({ cart, toggle }: { cart: string[]; toggle: (id: string) =>
       </div>
       <form className="book__form" onSubmit={send} noValidate>
         <label htmlFor="name">איך קוראים לך?</label>
-        <input id="name" name="name" ref={name} autoComplete="given-name" aria-invalid={!!err} aria-describedby={err ? 'name-err' : undefined} onChange={() => err && setErr('')} />
+        <input id="name" name="name" ref={name} autoComplete="given-name" aria-required="true" aria-invalid={!!err} aria-describedby={err ? 'name-err' : undefined} onChange={() => err && setErr('')} />
         {err && <p className="book__err" id="name-err" role="alert">{err}</p>}
         <fieldset><legend>מה עושים?</legend>
           <div className="chips">{all.map((s) => (
@@ -135,40 +136,16 @@ export function Book({ cart, toggle }: { cart: string[]; toggle: (id: string) =>
 }
 
 export function Footer() {
-  const { calm, toggle } = useCalm()
   return (
     <footer data-tone="0.958,0.968" className="foot">
-      <div className="foot__name" aria-hidden="true"><BrowMark rich /><span>{studio.name}</span></div>
+      <div className="foot__name" aria-hidden="true"><Logo /></div>
       <div className="foot__row">
         <p>{studio.fullName}, {studio.tagline}</p>
         <a href={`${home}courses/`}>קורסים</a>
         <a href={`tel:${studio.phone.replace('-', '')}`}><bdi>{studio.phone}</bdi></a>
-        {studio.instagram && <a href={studio.instagram}>אינסטגרם</a>}
-        <button onClick={toggle} aria-pressed={calm}>{calm ? 'הפעלת אנימציות' : 'עצירת אנימציות'}</button>
+        <a href={`${home}accessibility/`}>הצהרת נגישות</a>
       </div>
       <p className="foot__small">המידע על מיקרובליידינג כללי ואינו ייעוץ רפואי. ההנחיה הקובעת היא זו שתקבלי בסטודיו.</p>
     </footer>
-  )
-}
-
-/* shown only where there is no other booking button on screen */
-export function Fab() {
-  const [on, setOn] = useState(false)
-  useEffect(() => {
-    const f = () => {
-      const a = document.getElementById('prices')?.getBoundingClientRect().top ?? 0, b = document.getElementById('book')?.getBoundingClientRect().top ?? 0
-      setOn(a < innerHeight * 0.4 && b > innerHeight * 0.7)
-    }
-    f(); addEventListener('scroll', f, { passive: true })
-    return () => removeEventListener('scroll', f)
-  }, [])
-  return (
-    <AnimatePresence>
-      {on && (
-        <motion.div className="fab" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
-          <ShinyButton href={waLink('היי ירין, אשמח לקבוע תור')} aria-label="וואטסאפ לירין"><WaIcon /></ShinyButton>
-        </motion.div>
-      )}
-    </AnimatePresence>
   )
 }

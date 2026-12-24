@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { waLink } from './content'
 import { courseFaq, courses, levels, practice, type Course } from './courses-content'
-import { BrowMark, Heading, Thread, WaIcon } from './components/Bits'
+import { BrowMark, Contact, Heading, Thread, WaIcon } from './components/Bits'
 import { LessonBrow } from './components/LessonBrow'
 import { PracticeSheet } from './components/PracticeSheet'
 import { Faq, Footer, Nav } from './components/Rest'
@@ -82,7 +82,7 @@ function Practice() {
         {practice.map((p, i) => (
           <motion.li key={p.id} initial={{ opacity: 0, y: 70, rotate: (1 - i) * -5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: '-12% 0px' }} transition={{ type: 'spring', stiffness: 90, damping: 16, delay: i * 0.14 }}>
             <div className={`prac__top prac__top--${p.id}`}>
-              {p.id === 'face' ? <img src={asset('images/hero-1200.webp')} alt="גבות אמיתיות אחרי טיפול" loading="lazy" decoding="async" width={1200} height={832} /> : <BrowMark rich />}
+              {p.id === 'face' ? <img src={asset('images/hero-1200.webp')} alt="גבות אמיתיות אחרי טיפול" loading="lazy" decoding="async" width={1200} height={891} /> : <BrowMark rich />}
             </div>
             <h3>{p.title}</h3><p>{p.text}</p>
           </motion.li>
@@ -108,7 +108,7 @@ function Join({ id, pick }: { id: string; pick: (id: string) => void }) {
       <div className="book__copy"><Heading id="join-title" title="שומרים מקום"><p>ספרי לי איזה קורס מעניין אותך, ונמשיך משם בוואטסאפ.</p></Heading></div>
       <form className="book__form" onSubmit={send} noValidate>
         <label htmlFor="name">איך קוראים לך?</label>
-        <input id="name" name="name" ref={name} autoComplete="given-name" aria-invalid={!!err} aria-describedby={err ? 'name-err' : undefined} onChange={() => err && setErr('')} />
+        <input id="name" name="name" ref={name} autoComplete="given-name" aria-required="true" aria-invalid={!!err} aria-describedby={err ? 'name-err' : undefined} onChange={() => err && setErr('')} />
         {err && <p className="book__err" id="name-err" role="alert">{err}</p>}
         <fieldset><legend>איזה קורס?</legend><div className="chips">{courses.map((c) => <button type="button" key={c.id} aria-pressed={c.id === id} onClick={() => pick(c.id)}>{c.short}</button>)}</div></fieldset>
         <fieldset><legend>מה הניסיון שלך?</legend><div className="chips">{levels.map((l) => <button type="button" key={l} aria-pressed={l === level} onClick={() => setLevel(l === level ? '' : l)}>{l}</button>)}</div></fieldset>
@@ -124,9 +124,9 @@ function Page() {
   useTone(calm)
   return (
     <>
-      <a className="skip" href="#syllabus">דילוג לתוכן</a>
+      <a className="skip" href="#main">דילוג לתוכן</a>
       <Nav page="courses" />
-      <main key={calm ? 'calm' : 'live'}>
+      <main id="main" tabIndex={-1} key={calm ? 'calm' : 'live'}>
         <Opening />
         <Thread />
         <Syllabus id={id} pick={setId} />
@@ -135,6 +135,7 @@ function Page() {
         <Join id={id} pick={setId} />
       </main>
       <Footer />
+      <Contact />
     </>
   )
 }

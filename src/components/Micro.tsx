@@ -13,7 +13,7 @@ const E = mapEdges(LEFT, ([x, y]): Pt => [(x - 142) * 1.05 + 90, (y - 550) * 1.1
 export function Micro() {
   const { calm } = useCalm()
   const canvas = useRef<HTMLCanvasElement>(null), pen = useRef<HTMLDivElement>(null), count = useRef<HTMLElement>(null)
-  const hairs = useMemo<(Hair & { g: number; on: boolean })[]>(() => makeHairs(E, 720, 77).map((h) => ({ ...h, g: 0, on: false })), [])
+  const hairs = useMemo<(Hair & { g: number; on: boolean })[]>(() => makeHairs(E, 820, 77, true).map((h) => ({ ...h, g: 0, on: false })), [])
   const line = useMemo(() => outline(E), [])
   const p = useRef({ x: 0, y: 0, on: false, auto: -1, shown: false, idle: true })
   const [done, setDone] = useState(false)
@@ -65,7 +65,7 @@ export function Micro() {
     <section data-tone="0.875,0.868" className="micro" id="microblading" aria-labelledby="micro-title">
       <div className="micro__top">
         <Heading id="micro-title" title="מיקרובליידינג: שערה אחת בכל פעם">
-          <p>עט עדין מצייר קווים דקים כמו שערות, בכיוון הצמיחה הטבעי. ככה זה מרגיש מהצד של העט:</p>
+          <p>מחט דקיקה מציירת קווים דקים כמו שערות, בכיוון הצמיחה הטבעי. ככה זה מרגיש מהצד של המחט:</p>
         </Heading>
       </div>
       <div className="micro__grid">
@@ -85,13 +85,15 @@ export function Micro() {
         <div className="micro__info">
           <p className="micro__price"><bdi dir="rtl">{microblading.price.toLocaleString('he-IL')} ₪</bdi></p>
           <p className="micro__inc">{microblading.includes}</p>
+          <h3 className="heal__title">תהליך ההחלמה</h3>
           <ol className="heal">
             {healing.map((s, i) => (
               <motion.li key={s.when} initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true, margin: '-10% 0px' }} transition={{ duration: 0.6, delay: i * 0.15 }}>
-                <h3>{s.when}</h3><p>{s.text}</p>
+                <h4>{s.when}</h4><p>{s.text}</p>
               </motion.li>
             ))}
           </ol>
+          <p className="heal__end">את התוצאה הסופית רואים רק אחרי שהעור מחלים, ואני תמיד פה בשבילך.</p>
           <ShinyButton href={waLink('היי ירין, אשמח לשמוע על מיקרובליידינג')}><WaIcon /> להתייעצות על מיקרובליידינג</ShinyButton>
         </div>
       </div>

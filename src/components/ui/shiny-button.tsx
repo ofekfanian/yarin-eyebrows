@@ -15,7 +15,7 @@ export function ShinyButton({ children, variant = 'dark', size = 'md', className
   const cls = `shiny shiny--${variant} shiny--${size} ${className}`
   if (rest.href !== undefined) {
     const outside = rest.href.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {}
-    return <a {...outside} {...rest} className={cls}><span>{children}</span></a>
+    return <a {...outside} {...rest} className={cls}><span>{children}{outside.target && !rest['aria-label'] && <span className="sr"> (נפתח בחלון חדש)</span>}</span></a>
   }
   return <button type="button" {...rest} className={cls}><span>{children}</span></button>
 }
