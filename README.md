@@ -15,3 +15,8 @@ npm run build    # גרסה להעלאה, נוצרת בתיקייה dist
 - **הכפתור הזוהר:** `src/components/ui/shiny-button.tsx`.
 - **מנוע הגבות** (צפיפות, זוויות, אורך שערה): `src/lib/brow.ts`.
 - **תמונות:** `public/images`. לכל זוג יש `-before` ו-`-after` באותו גודל ובאותו יישור.
+
+## האתר באוויר
+https://ofekfanian.com/yarin-eyebrows/
+
+כל `git push` לענף `main` בונה ומעלה את האתר לבד (GitHub Actions). כשיהיה דומיין משלה, משנים את `VITE_SITE` בקובץ `.env`.
