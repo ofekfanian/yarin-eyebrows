@@ -73,8 +73,7 @@ export function Gallery() {
         <motion.figure className="shots__video" style={{ y: down }}>
           <video ref={video} src={asset('video/result.mp4')} poster={asset('images/video-poster.webp')} muted loop playsInline preload="none" aria-label="סרטון קצר של לקוחה אחרי עיצוב גבות" controls={calm} />
         </motion.figure>
-        <motion.figure className="shots__tall" style={{ y: up }}><img src={asset('images/spoolie.webp')} alt="סירוק גבות במברשת ורודה בסיום העיצוב" loading="lazy" decoding="async" width={930} height={1152} /></motion.figure>
-        <motion.figure className="shots__wide" style={{ y: down }}><img src={asset('images/portrait.webp')} alt="לקוחה בעיניים עצומות עם גבות מעוצבות" loading="lazy" decoding="async" width={1200} height={845} /></motion.figure>
+        <motion.figure className="shots__wide" style={{ y: up }}><img src={asset('images/portrait.webp')} alt="לקוחה בעיניים עצומות עם גבות מעוצבות" loading="lazy" decoding="async" width={1200} height={845} /></motion.figure>
       </div>
     </section>
   )

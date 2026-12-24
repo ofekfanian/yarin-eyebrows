@@ -18,7 +18,7 @@ function Opening() {
       <div className="c-open__copy">
         <h1>קורסים</h1>
         <p>לומדים לעצב גבות ולצייר שערות, מהמיפוי הראשון ועד טיפול מלא.</p>
-        <div className="c-open__cta"><ShinyButton href="#join">לפרטים והרשמה</ShinyButton><ShinyButton variant="light" href="#syllabus">מה לומדים</ShinyButton></div>
+        <div className="c-open__cta"><ShinyButton variant="light" href="#syllabus">מה לומדים</ShinyButton></div>
       </div>
       <figure><PracticeSheet /><figcaption>אותה יד, שתים־עשרה גבות. הראשונה מהוססת, האחרונה כבר יודעת לאן היא הולכת.</figcaption></figure>
     </section>
@@ -77,7 +77,7 @@ function Syllabus({ id, pick }: { id: string; pick: (id: string) => void }) {
 function Practice() {
   return (
     <section data-tone="0.892,0.885" className="prac" aria-labelledby="prac-title">
-      <Heading id="prac-title" title="קודם נייר, אחר כך לטקס, בסוף פנים" />
+      <Heading id="prac-title" title="איך מתרגלים" />
       <ol>
         {practice.map((p, i) => (
           <motion.li key={p.id} initial={{ opacity: 0, y: 70, rotate: (1 - i) * -5 }} whileInView={{ opacity: 1, y: 0, rotate: 0 }} viewport={{ once: true, margin: '-12% 0px' }} transition={{ type: 'spring', stiffness: 90, damping: 16, delay: i * 0.14 }}>
@@ -134,7 +134,7 @@ function Page() {
         <Faq items={courseFaq} title="לפני שנרשמים" />
         <Join id={id} pick={setId} />
       </main>
-      <Footer />
+      <Footer page="courses" />
       <Contact />
     </>
   )

@@ -39,7 +39,7 @@ function Page() {
         <p>{studio.fullName}, טלפון <a href={`tel:${studio.phone.replace('-', '')}`}><bdi>{studio.phone}</bdi></a> או <a href={waLink('היי ירין, יש לי פנייה בנושא נגישות האתר')} target="_blank" rel="noreferrer">הודעה בוואטסאפ (נפתח בחלון חדש)</a>.</p>
         <p className="statement__date">ההצהרה עודכנה ב־{UPDATED}.</p>
       </main>
-      <Footer />
+      <Footer page="accessibility" />
       <Contact />
     </>
   )

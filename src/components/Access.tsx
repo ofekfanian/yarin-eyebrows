@@ -17,7 +17,7 @@ function Switch({ on, set, children }: { on: boolean; set: () => void; children:
 export function Access() {
   const { calm, toggle } = useCalm()
   const [open, setOpen] = useState(false), [p, setP] = useState<Prefs>(readPrefs)
-  const root = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLElement>(null), panel = useRef<HTMLDivElement>(null)
   const change = (next: (old: Prefs) => Partial<Prefs>) => { const old = readPrefs(), n = { ...old, ...next(old) }; setP(n); savePrefs(n) }
   const close = (back = true) => { setOpen(false); if (back) root.current?.querySelector<HTMLButtonElement>('.access__open')?.focus() }
 
@@ -31,7 +31,7 @@ export function Access() {
   }, [open])
 
   return (
-    <div ref={root} className="access">
+    <aside ref={root} className="access" aria-label="נגישות">
       <ShinyButton variant="light" className="access__open" aria-label="תפריט נגישות" aria-expanded={open} aria-haspopup="dialog" onClick={() => (open ? close() : setOpen(true))}><Person /></ShinyButton>
       <AnimatePresence>
         {open && (
@@ -54,6 +54,6 @@ export function Access() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </aside>
   )
 }

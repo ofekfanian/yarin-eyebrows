@@ -12,34 +12,55 @@ import { ShinyButton } from './ui/shiny-button'
 const home = import.meta.env.BASE_URL
 const links = [[`${home}#prices`, 'מחירון'], [`${home}#works`, 'לפני ואחרי'], [`${home}#microblading`, 'מיקרובליידינג'], [`${home}courses/`, 'קורסים'], [`${home}#faq`, 'שאלות']]
 
-export function Nav({ page = 'home' }: { page?: 'home' | 'courses' | 'accessibility' }) {
+type Page = 'home' | 'courses' | 'accessibility'
+
+export function Nav({ page = 'home' }: { page?: Page }) {
+  const { calm } = useCalm()
   const current = (h: string) => (page === 'courses' && h.endsWith('courses/') ? 'page' as const : undefined)
   const [open, setOpen] = useState(false), [solid, setSolid] = useState(false)
+  /* on the home page the big YF is the logo, so the small one waits until the big one is gone */
+  const [bare, setBare] = useState(page === 'home')
   useEffect(() => {
-    const f = () => setSolid(scrollY > innerHeight * 0.12)
+    const f = () => { setSolid(scrollY > innerHeight * 0.12); setBare(page === 'home' && scrollY < innerHeight * (calm ? 0.6 : 0.22)) }
     f(); addEventListener('scroll', f, { passive: true })
     return () => removeEventListener('scroll', f)
-  }, [])
+  }, [page, calm])
+  const button = useRef<HTMLButtonElement>(null), drawer = useRef<HTMLElement>(null)
+  /* while the drawer is open: the page stays still, Escape closes, and Tab stays between the button and the links */
   useEffect(() => {
     if (!open) return
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false) }
-    addEventListener('keydown', k); return () => removeEventListener('keydown', k)
+    const page = document.documentElement, wide = matchMedia('(min-width: 861px)'), shut = () => setOpen(false)
+    page.style.overflow = 'hidden'
+    drawer.current?.querySelector('a')?.focus({ preventScroll: true })
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { shut(); button.current?.focus(); return }
+      if (e.key !== 'Tab') return
+      const stops = [button.current!, ...drawer.current!.querySelectorAll('a')], i = stops.indexOf(document.activeElement as HTMLAnchorElement), n = stops.length
+      e.preventDefault(); stops[(i + (e.shiftKey ? -1 : 1) + n) % n].focus()
+    }
+    addEventListener('keydown', key); wide.addEventListener('change', shut)
+    return () => { page.style.overflow = ''; removeEventListener('keydown', key); wide.removeEventListener('change', shut) }
   }, [open])
   return (
-    <header className={`nav ${solid || open ? 'nav--solid' : ''}`}>
-      <a className="logo" href={page === 'home' ? '#top' : home} aria-label={`${studio.fullName}, ${studio.tagline}, לראש העמוד`}><Logo small /></a>
-      <nav className="nav__links" aria-label="ניווט ראשי">{links.map(([h, t]) => <a key={h} href={h} aria-current={current(h)}>{t}</a>)}</nav>
-      {page === 'home' ? <ShinyButton size="sm" href="#book">קביעת תור</ShinyButton> : <ShinyButton size="sm" href={page === 'courses' ? '#join' : `${home}#book`}>{page === 'courses' ? 'הרשמה לקורס' : 'קביעת תור'}</ShinyButton>}
-      <button className="nav__menu" aria-expanded={open} aria-controls={open ? 'menu' : undefined} aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} onClick={() => setOpen(!open)}>
-        <svg viewBox="0 0 32 32" aria-hidden="true"><motion.path animate={{ d: open ? 'M7 7 Q16 16 25 25' : 'M4 12 Q15 5 28 13' }} initial={false} /><motion.path animate={{ d: open ? 'M7 25 Q16 16 25 7' : 'M4 21 Q15 14 28 22' }} initial={false} /></svg>
+    <header className={`nav ${solid || open ? 'nav--solid' : ''} ${bare ? 'nav--bare' : ''}`}>
+      <button ref={button} className="nav__menu" aria-expanded={open} aria-controls={open ? 'menu' : undefined} aria-label={open ? 'סגירת תפריט' : 'פתיחת תפריט'} onClick={() => setOpen(!open)}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <motion.path initial={false} animate={{ d: open ? 'M6 6 L18 18' : 'M4 6.5 L20 6.5' }} />
+          <motion.path initial={false} animate={{ d: open ? 'M12 12 L12 12' : 'M4 12 L20 12', opacity: open ? 0 : 1 }} />
+          <motion.path initial={false} animate={{ d: open ? 'M6 18 L18 6' : 'M10 17.5 L20 17.5' }} />
+        </svg>
       </button>
       <AnimatePresence>
+        {open && <motion.div key="veil" className="menu__veil" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} />}
         {open && (
-          <motion.nav id="menu" className="menu" aria-label="תפריט נייד" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={{ duration: 0.25 }}>
-            {links.map(([h, t], i) => <motion.a key={h} href={h} aria-current={current(h)} onClick={() => setOpen(false)} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 * i }}>{t}</motion.a>)}
+          <motion.nav key="menu" ref={drawer} id="menu" className="menu" aria-label="תפריט נייד" initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', stiffness: 330, damping: 36 }}>
+            {links.map(([h, t], i) => <motion.a key={h} href={h} aria-current={current(h)} onClick={() => setOpen(false)} initial={{ opacity: 0, x: 44 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.08 + 0.045 * i, duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}>{t}</motion.a>)}
           </motion.nav>
         )}
       </AnimatePresence>
+      <a className="logo" href={page === 'home' ? '#top' : home} aria-label={`${studio.fullName}, ${studio.tagline}, לראש העמוד`}><Logo small /></a>
+      <nav className="nav__links" aria-label="ניווט ראשי">{links.map(([h, t]) => <a key={h} href={h} aria-current={current(h)}>{t}</a>)}</nav>
+      {page === 'home' ? <ShinyButton size="sm" href="#book">קביעת תור</ShinyButton> : <ShinyButton size="sm" href={page === 'courses' ? '#join' : `${home}#book`}>{page === 'courses' ? 'הרשמה לקורס' : 'קביעת תור'}</ShinyButton>}
     </header>
   )
 }
@@ -135,15 +156,14 @@ export function Book({ cart, toggle }: { cart: string[]; toggle: (id: string) =>
   )
 }
 
-export function Footer() {
+export function Footer({ page = 'home' }: { page?: Page }) {
   return (
     <footer data-tone="0.958,0.968" className="foot">
       <div className="foot__name" aria-hidden="true"><Logo /></div>
       <div className="foot__row">
         <p>{studio.fullName}, {studio.tagline}</p>
-        <a href={`${home}courses/`}>קורסים</a>
-        <a href={`tel:${studio.phone.replace('-', '')}`}><bdi>{studio.phone}</bdi></a>
-        <a href={`${home}accessibility/`}>הצהרת נגישות</a>
+        {page === 'courses' && <a href={`tel:${studio.phone.replace('-', '')}`}><bdi>{studio.phone}</bdi></a>}
+        {page !== 'accessibility' && <a href={`${home}accessibility/`}>הצהרת נגישות</a>}
       </div>
       <p className="foot__small">המידע על מיקרובליידינג כללי ואינו ייעוץ רפואי. ההנחיה הקובעת היא זו שתקבלי בסטודיו.</p>
     </footer>

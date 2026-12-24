@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import { motion, useScroll, useTransform } from 'motion/react'
 import { PHOTO, TONES, clamp, comb, drawHair, makeHairs, mix, outline, pathOf, sample, settle, smooth, type Hair, type Pt } from '../lib/brow'
 import { useCalm, useCanvas } from '../lib/hooks'
-import { studio, waLink } from '../content'
+import { studio } from '../content'
 import { asset } from '../lib/asset'
 import { Letters } from './Logo'
 import { Pen, Spoolie } from './Tools'
@@ -158,7 +158,6 @@ export function Hero() {
           </h1>
           <p>הקו שמחזיק את כל הפנים, מצויר שערה אחר שערה.</p>
           <div className="hero__cta">
-            <ShinyButton href={waLink('היי ירין, אשמח לקבוע תור')}>קביעת תור</ShinyButton>
             <ShinyButton variant="light" href="#prices">למחירון</ShinyButton>
           </div>
         </motion.div>
