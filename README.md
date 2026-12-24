@@ -18,6 +18,6 @@ npm run build    # גרסה להעלאה, נוצרת בתיקייה dist
 - **תמונות:** `public/images`. לכל זוג יש `-before` ו-`-after` באותו גודל ובאותו יישור.
 
 ## האתר באוויר
-https://ofekfanian.com/yarin-eyebrows/
+https://yarineyebrows.com/
 
-כל `git push` לענף `main` בונה ומעלה את האתר לבד (GitHub Actions). כשיהיה דומיין משלה, משנים את `VITE_SITE` בקובץ `.env`.
+כל `git push` לענף `main` בונה ומעלה את האתר לבד (GitHub Actions). הדומיין מנוהל ב-Cloudflare בחשבון של ירין. אם הכתובת משתנה, מעדכנים את `VITE_SITE` בקובץ `.env`.
