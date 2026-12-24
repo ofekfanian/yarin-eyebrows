@@ -1,0 +1,165 @@
+/* מנוע הגבות: גבה היא שדה של שערות בין קו עליון לקו תחתון. */
+
+export type Pt = [number, number]
+/** Matching samples of the upper and lower outline, from the head of the brow to its tail. */
+export interface Edges { top: Pt[]; bottom: Pt[] }
+
+export interface Hair {
+  u: number; v: number
+  x: number; y: number
+  ang: number; len: number; bend: number; w: number
+  tone: number; r: number
+  /** live physics: angle offset and angular velocity */
+  a: number; va: number
+  wild: number; late: boolean
+}
+
+export const TONES = ['#250b12', '#2f1018', '#3b1620', '#4a1f2b']
+
+export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
+export const smooth = (x: number, a: number, b: number) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t
+
+export function rng(seed: number) {
+  let s = seed >>> 0
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0
+    let t = s
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export function sample(p: Pt[], u: number): Pt {
+  const n = p.length - 1, f = clamp(u) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i
+  const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(n, i + 2)]
+  const cr = (k: 0 | 1) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)
+  return [cr(0), cr(1)]
+}
+
+export const widthOf = (e: Edges) => Math.abs(e.top[e.top.length - 1][0] - e.bottom[0][0])
+
+/** Growth angle in radians for a root at (u along, v up). Hairs stand at the head and lie down toward the tail. */
+function growth(e: Edges, u: number, v: number) {
+  const mid = (q: number): Pt => { const t = sample(e.top, q), b = sample(e.bottom, q); return [(t[0] + b[0]) / 2, (t[1] + b[1]) / 2] }
+  const p = mid(clamp(u - 0.12)), q = mid(clamp(u + 0.12))
+  const tan = Math.atan2(q[1] - p[1], q[0] - p[0])
+  const dir = q[0] >= p[0] ? 1 : -1
+  const lift = u < 0.3 ? mix(84, 48, smooth(u, 0, 0.3)) : mix(48, 13, smooth(u, 0.3, 1))
+  const laid = lift * (1 - 0.42 * v * smooth(u, 0.15, 0.6))
+  return { ang: tan - dir * (laid * Math.PI) / 180, dir }
+}
+
+export function makeHairs(e: Edges, count: number, seed = 7): Hair[] {
+  const r = rng(seed), W = widthOf(e), out: Hair[] = []
+  for (let i = 0; i < count; i++) {
+    const u = clamp(((i + r()) / count) * 1.0, 0.004, 0.992)
+    if (u < 0.05 && r() < 0.3) continue
+    const v = Math.pow(r(), 0.9) * 0.97 - 0.09 // roots start a touch below the line, because hairs are thinnest at the root
+    const t = sample(e.top, u), b = sample(e.bottom, u)
+    const x = mix(b[0], t[0], v), y = mix(b[1], t[1], v)
+    const { ang, dir } = growth(e, u, v)
+    const H = Math.max(b[1] - t[1], W * 0.012)
+    const j = (r() - 0.5) * 0.13
+    const a = ang + j
+    const rise = Math.max(0.18, Math.abs(Math.sin(a)))
+    let len = W * (0.155 - 0.06 * u) * (0.74 + 0.46 * r())
+    len = Math.min(len, ((1 - v) * H + H * 0.14 + W * 0.006) / rise)
+    len = Math.min(len, (1 - u) * W * 0.95 + W * 0.03)
+    len = Math.max(len, W * 0.022)
+    out.push({
+      u, v, x, y, ang: a, len, bend: dir * (0.07 + 0.09 * r()) * (1 - 0.4 * u),
+      w: W * 0.0044 * (0.62 + 0.62 * r()) * (1 - 0.35 * u) * (u < 0.08 ? 0.75 : 1),
+      tone: Math.floor(r() * TONES.length), r: r(), a: 0, va: 0,
+      wild: (r() - 0.5) * 2, late: r() < 0.36,
+    })
+  }
+  return out
+}
+
+/** Control points of one hair: root, two belly points, tip. It is thin at both ends, like a real hair. */
+function shape(h: Hair, grow: number, off: number, lenK: number) {
+  const a = h.ang + h.a + off, L = h.len * grow * lenK
+  const c = Math.cos(a), s = Math.sin(a), k = -h.bend * L, w = h.w
+  const mx = h.x + c * L * 0.42 - s * k, my = h.y + s * L * 0.42 + c * k
+  return [mx - s * w, my + c * w, h.x + c * L, h.y + s * L, mx + s * w, my - c * w]
+}
+
+export function drawHair(ctx: CanvasRenderingContext2D, h: Hair, grow = 1, off = 0, lenK = 1) {
+  if (grow <= 0.01) return
+  const q = shape(h, grow, off, lenK)
+  ctx.beginPath()
+  ctx.moveTo(h.x, h.y)
+  ctx.quadraticCurveTo(q[0], q[1], q[2], q[3])
+  ctx.quadraticCurveTo(q[4], q[5], h.x, h.y)
+  ctx.fill()
+}
+
+export function hairPath(h: Hair) {
+  const q = shape(h, 1, 0, 1).map((v) => v.toFixed(1))
+  return `M${h.x.toFixed(1)} ${h.y.toFixed(1)}Q${q[0]} ${q[1]} ${q[2]} ${q[3]}Q${q[4]} ${q[5]} ${h.x.toFixed(1)} ${h.y.toFixed(1)}Z`
+}
+
+/** Push hairs near (x,y) toward the direction of travel, like a spoolie. */
+export function comb(hairs: Hair[], x: number, y: number, vx: number, vy: number, R: number) {
+  const sp = Math.hypot(vx, vy)
+  if (sp < 0.01) return
+  const dir = Math.atan2(vy, vx), force = Math.min(1, sp / (R * 0.12))
+  for (const h of hairs) {
+    const dx = h.x + Math.cos(h.ang) * h.len * 0.5 - x, dy = h.y + Math.sin(h.ang) * h.len * 0.5 - y
+    const d = dx * dx + dy * dy
+    if (d > R * R) continue
+    let diff = dir - (h.ang + h.a)
+    diff = Math.atan2(Math.sin(diff), Math.cos(diff))
+    h.va += diff * force * (1 - d / (R * R)) * 7
+  }
+}
+
+export function settle(hairs: Hair[], dt: number) {
+  const d = Math.min(dt, 0.033)
+  for (const h of hairs) {
+    if (h.a === 0 && h.va === 0) continue
+    h.va += (-h.a * 46 - h.va * 5.2) * d
+    h.a = clamp(h.a + h.va * d, -1.25, 1.25)
+    if (Math.abs(h.a) < 0.0006 && Math.abs(h.va) < 0.004) h.a = h.va = 0
+  }
+}
+
+export function outline(e: Edges, n = 26): Pt[] {
+  const a: Pt[] = [], b: Pt[] = []
+  for (let i = 0; i <= n; i++) { a.push(sample(e.top, i / n)); b.push(sample(e.bottom, 1 - i / n)) }
+  return a.concat(b)
+}
+
+export function pathOf(p: Pt[], f: (q: Pt) => Pt = (q) => q) {
+  let d = ''
+  for (let i = 0; i < p.length; i++) { const q = f(p[i]); d += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1) }
+  return d + 'Z'
+}
+
+/** Parametric brow, unit width, head at x=0 and tail at x=1. */
+export function paramBrow(p: { arch: number; thick: number; drop: number; peak: number }): Edges {
+  const top: Pt[] = [], bottom: Pt[] = []
+  for (let i = 0; i <= 12; i++) {
+    const x = i / 12
+    const up = x < p.peak ? smooth(x, -0.15, p.peak) : 1 - smooth(x, p.peak, 1.25)
+    const c = -p.arch * up + (x > p.peak ? p.drop * Math.pow((x - p.peak) / (1 - p.peak), 1.5) : 0)
+    const th = p.thick * (x < 0.12 ? mix(0.86, 1, x / 0.12) : x < p.peak ? 1 : mix(1, 0.05, Math.pow((x - p.peak) / (1 - p.peak), 1.15)))
+    top.push([x + (i === 0 ? 0.02 : 0), c - th * 0.52]); bottom.push([x, c + th * 0.48])
+  }
+  return { top, bottom }
+}
+
+export const mapEdges = (e: Edges, f: (p: Pt) => Pt): Edges => ({ top: e.top.map(f), bottom: e.bottom.map(f) })
+
+/* הקווים האמיתיים של הגבות בתמונת הפתיח, בפיקסלים של התמונה (2048×1420). */
+export const PHOTO = { w: 2048, h: 1420 }
+export const LEFT: Edges = {
+  top: [[922, 606], [880, 574], [831, 571], [757, 569], [683, 562], [609, 556], [535, 550], [461, 550], [387, 556], [313, 582], [239, 628], [183, 690], [142, 736]],
+  bottom: [[905, 745], [868, 752], [820, 750], [750, 737], [680, 721], [609, 706], [535, 694], [461, 692], [387, 690], [313, 695], [239, 712], [186, 729], [142, 740]],
+}
+export const RIGHT: Edges = {
+  top: [[1212, 606], [1250, 580], [1290, 574], [1345, 569], [1407, 562], [1475, 559], [1542, 555], [1610, 550], [1677, 560], [1745, 582], [1812, 628], [1860, 690], [1897, 746]],
+  bottom: [[1192, 748], [1235, 764], [1285, 754], [1345, 737], [1407, 716], [1475, 700], [1542, 688], [1610, 680], [1677, 681], [1745, 690], [1812, 711], [1860, 734], [1897, 749]],
+}
