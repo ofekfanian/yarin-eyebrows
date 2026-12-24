@@ -38,7 +38,8 @@ export function Micro() {
     const k = n / hairs.length
     if (k > 0.93 && k < 1) hairs.forEach((q) => { q.on = true })
     if ((k === 1) !== done) setDone(k === 1)
-    if (count.current) count.current.textContent = `${Math.round(k * 100)}%`
+    const pct = `${Math.round(k * 100)}%`
+    if (count.current && count.current.textContent !== pct) count.current.textContent = pct
 
     ctx.strokeStyle = '#943d51'; ctx.lineWidth = 2; ctx.setLineDash([8, 9]); ctx.lineDashOffset = calm ? 0 : -t * 14
     ctx.globalAlpha = 0.75 * (1 - k)
@@ -56,7 +57,10 @@ export function Micro() {
       pen.current.style.opacity = show ? '1' : '0'
       pen.current.style.transform = `translate(${ox + px * s}px,${oy + py * s}px) rotate(150deg)`
     }
-  })
+    /* rest once every started hair is grown and still; the hint pen before the first touch keeps moving */
+    const moving = m.auto >= 0 || (m.idle && k === 0 && !calm) || hairs.some((q) => q.on && (q.g < 1 || q.a !== 0 || q.va !== 0))
+    return moving ? 0 : Infinity
+  }, { pointer: true })
 
   const at = (e: React.PointerEvent) => { const r = canvas.current!.getBoundingClientRect(); p.current.x = e.clientX - r.left; p.current.y = e.clientY - r.top }
   const reset = () => { hairs.forEach((h) => { h.on = false; h.g = 0; h.a = h.va = 0 }); p.current.auto = -1; p.current.idle = true; setDone(false) }

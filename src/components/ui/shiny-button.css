@@ -70,9 +70,13 @@
 .shiny, .shiny::before, .shiny::after {
   animation: var(--animation) var(--duration), var(--animation) calc(var(--duration) / .4) reverse paused;
   animation-composition: add;
+  /* running all the time kept phones busy without a break, so they rest until .is-live or hover */
+  animation-play-state: paused;
 }
+.shiny > span::before { animation-play-state: paused }
+.shiny.is-live, .shiny.is-live::before, .shiny.is-live::after { animation-play-state: running, paused }
 .shiny:is(:hover, :focus-visible) { --gradient-percent: 20%; --gradient-angle-offset: 95deg; --gradient-shine: var(--highlight-subtle) }
-.shiny:is(:hover, :focus-visible), .shiny:is(:hover, :focus-visible)::before, .shiny:is(:hover, :focus-visible)::after { animation-play-state: running }
+.shiny:is(:hover, :focus-visible), .shiny:is(:hover, :focus-visible)::before, .shiny:is(:hover, :focus-visible)::after, .shiny:is(:hover, :focus-visible) > span::before { animation-play-state: running }
 .shiny:is(:hover, :focus-visible) > span::before { opacity: 1 }
 .shiny:disabled { opacity: .5; cursor: default; animation: none }
 

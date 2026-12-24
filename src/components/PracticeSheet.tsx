@@ -59,7 +59,8 @@ export function PracticeSheet() {
       }
     }
     if (pen.current) pen.current.style.opacity = busy >= 0 && !calm ? String(smooth(t, 0.3, 0.6)) : '0'
-  })
+    return calm || (busy < 0 && from.current.every((f) => t > f + DRAW + 0.3)) ? Infinity : 0
+  }, { pointer: true })
 
   const again = (e: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect(), { cols, cw, ch } = grid.current

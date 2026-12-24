@@ -136,7 +136,6 @@ export function Book({ cart, toggle }: { cart: string[]; toggle: (id: string) =>
     <section data-tone="0.942,0.952" className="book" id="book" aria-labelledby="book-title">
       <div className="book__copy">
         <Heading id="book-title" title="קובעים תור"><p>ספרי לי איזה טיפול מעניין אותך, ונמשיך משם בוואטסאפ.</p></Heading>
-        <a className="book__phone" href={`tel:${studio.phone.replace('-', '')}`}><bdi>{studio.phone}</bdi></a>
         {studio.address && <p>{studio.address}</p>}{studio.hours && <p>{studio.hours}</p>}
       </div>
       <form className="book__form" onSubmit={send} noValidate>
@@ -162,7 +161,6 @@ export function Footer({ page = 'home' }: { page?: Page }) {
       <div className="foot__name" aria-hidden="true"><Logo /></div>
       <div className="foot__row">
         <p>{studio.fullName}, {studio.tagline}</p>
-        {page === 'courses' && <a href={`tel:${studio.phone.replace('-', '')}`}><bdi>{studio.phone}</bdi></a>}
         {page !== 'accessibility' && <a href={`${home}accessibility/`}>הצהרת נגישות</a>}
       </div>
       <p className="foot__small">המידע על מיקרובליידינג כללי ואינו ייעוץ רפואי. ההנחיה הקובעת היא זו שתקבלי בסטודיו.</p>

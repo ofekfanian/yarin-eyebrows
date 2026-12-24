@@ -15,7 +15,9 @@ const x0 = LEFT.top[12][0], x9 = RIGHT.top[12][0], SPAN = x9 - x0
 const BROW_Y = (sample(RIGHT.top, 0.5)[1] + sample(RIGHT.bottom, 0.5)[1]) / 2 + SPAN * 0.012
 const ONE = (HEAD + x9) / 2
 
-const START = 0.5, EACH = 2.3, DONE = START + EACH + 0.2
+const START = 0.1, EACH = 1.45, DONE = START + EACH + 0.2
+/* the part of the photo that holds the drawn brow, with room for its hairs */
+const BOX = { x: HEAD - 70, y: 520, w: x9 - HEAD + 130, h: 250 }
 const OUT = [RIGHT].map((e) => {
   const p = outline(e)
   const c: Pt = [p.reduce((s, q) => s + q[0], 0) / p.length, p.reduce((s, q) => s + q[1], 0) / p.length]
@@ -47,6 +49,9 @@ export function Hero() {
       makeHairs(RIGHT, 1500, 11).filter(soft).map((h) => ({ ...h, w: h.w * mix(0.5, 0.78, smooth(h.u, 0, 0.22)) })),
     ]
   }, [])
+
+  /* hairs that finished growing are kept as one picture, so later frames copy it instead of drawing 2,000 hairs */
+  const kept = useRef({ pic: null as HTMLCanvasElement | null, k: 0, has: new Set<Hair>(), p: -1 })
 
   const { scrollYProgress } = useScroll({ target: root, offset: ['start start', 'end end'] })
   const copyO = useTransform(() => 1 - smooth(scrollYProgress.get(), 0.035, 0.14))
@@ -87,6 +92,7 @@ export function Hero() {
     /* 2. hairs */
     const m = mouse.current
     const fade = 1 - smooth(p, 0.075, 0.14)
+    let stirred = false
     if (fade > 0) {
       ctx.save()
       ctx.translate(ox, oy); ctx.scale(s, s)
@@ -96,21 +102,31 @@ export function Hero() {
       }
       /* one automatic pass of the spoolie, so the effect is discovered without a hint */
       const pass = (t - DONE - 0.5) / 1.5
-      if (!calm && pass > 0 && pass < 1 && !m.on) {
+      if (!calm && pass > 0 && pass < 1 && !m.on && matchMedia('(hover: hover)').matches) {
         const x = mix(x9 + 50, HEAD - 60, pass)
         for (const b of brows) comb(b, x, BROW_Y + Math.sin(pass * 14) * 24, -28, -21, SPAN * 0.068)
       }
+      brows.forEach((b) => settle(b, dt))
+      stirred = brows.some((b) => b.some((q) => q.a !== 0 || q.va !== 0))
+      const keep = kept.current, k = s0 * Math.min(devicePixelRatio || 1, 2)
+      if (!keep.pic || keep.k !== k) {
+        keep.pic = document.createElement('canvas'); keep.pic.width = Math.ceil(BOX.w * k); keep.pic.height = Math.ceil(BOX.h * k); keep.k = k; keep.has.clear()
+      }
+      const pic = keep.pic.getContext('2d')!
+      const paint = (to: CanvasRenderingContext2D, q: Hair, i: number, g: number, a: number) => {
+        to.fillStyle = TONES[q.tone]; to.globalAlpha = a * (i ? (q.u < 0.1 ? 0.8 : 0.95) : 0.15)
+        drawHair(to, q, 1 - (1 - g) ** 3)
+      }
+      pic.setTransform(k, 0, 0, k, -BOX.x * k, -BOX.y * k)
       brows.forEach((b, i) => {
-        settle(b, dt)
-        const t0 = START
         for (const q of b) {
-          const g = clamp((t - t0 - q.u * EACH * 0.86 - q.r * 0.14) / 0.3)
+          if (!stirred && keep.has.has(q)) continue
+          const g = clamp((t - START - q.u * EACH * 0.86 - q.r * 0.14) / 0.3)
           if (!g) continue
-          ctx.fillStyle = TONES[q.tone]
-          ctx.globalAlpha = fade * (i ? (q.u < 0.1 ? 0.8 : 0.95) : 0.15)
-          drawHair(ctx, q, 1 - (1 - g) ** 3, calm ? 0 : Math.sin(time * 1.1 - q.u * 5 + q.r) * 0.018)
+          if (g === 1 && !stirred) { paint(pic, q, i, 1, 1); keep.has.add(q) } else paint(ctx, q, i, g, fade)
         }
       })
+      if (!stirred) { ctx.globalAlpha = fade; ctx.drawImage(keep.pic, BOX.x, BOX.y, BOX.w, BOX.h) }
       ctx.restore()
     }
     m.vx *= 0.7; m.vy *= 0.7
@@ -133,7 +149,10 @@ export function Hero() {
       brush.current.style.transform = `translate(${m.x}px,${m.y}px) rotate(${26 + clamp(m.vx, -30, 30) * 0.7}deg)`
       root.current?.classList.toggle('is-brushing', inBand)
     }
-  })
+    /* rest until the next scroll or touch, once the brow is drawn and combed */
+    const same = kept.current.p === p; kept.current.p = p
+    return same && !stirred && t > DONE + 2.1 && Math.abs(m.vx) + Math.abs(m.vy) < 0.05 ? Infinity : 0
+  }, { wakeOn: scrollYProgress, pointer: true })
 
   const move = (ev: React.PointerEvent) => {
     const r = canvas.current!.getBoundingClientRect(), m = mouse.current
@@ -146,7 +165,7 @@ export function Hero() {
     <section data-tone="0.968,0.96" className={`hero ${calm ? 'hero--calm' : ''}`} ref={root} id="top" onPointerMove={move} onPointerLeave={() => { mouse.current.on = false }}>
       <div className="hero__stage">
         <div className="hero__photo" ref={photo}>
-          <img ref={img} src={asset('images/hero.webp')} srcSet={`${asset('images/hero-1200.webp')} 1200w, ${asset('images/hero.webp')} 1940w`} sizes="(max-width: 700px) 1200px, 100vw" alt="תקריב של גבות מעוצבות אחרי טיפול אצל ירין" width={1940} height={1440} fetchPriority="high" />
+          <img ref={img} src={asset('images/hero.webp')} srcSet={`${asset('images/hero-1200.webp')} 1200w, ${asset('images/hero.webp')} 1940w`} sizes="(max-width: 700px) 1200px, 100vw" alt="תקריב של גבות מעוצבות אחרי טיפול אצל ירין" width={1940} height={1440} fetchPriority="low" />
           <div className="hero__shade" />
         </div>
         <canvas ref={canvas} className="hero__canvas" role="img" aria-label="גבה שמצוירת שערה אחר שערה" />

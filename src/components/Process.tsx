@@ -169,7 +169,7 @@ export function Process() {
     const th = smooth(p, 0.235, 0.27) * (1 - smooth(p, 0.485, 0.52))
     if (th > 0) {
       const u = clamp(knot), b = sample(E.bottom, u), a = sample(E.top, u)
-      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2 + 6, tw = calm ? 0 : Math.sin(t * 17) * 9
+      const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2 + 6, tw = calm ? 0 : Math.sin(p * 1100) * 9
       ctx.globalAlpha = th; ctx.lineCap = 'round'
       for (const [c, lw] of [['#b85a70', 3.8], ['#fff4f5', 1.1]] as const) {
         ctx.strokeStyle = c; ctx.lineWidth = lw
@@ -180,7 +180,8 @@ export function Process() {
       }
     }
     ctx.restore()
-  })
+    return calm ? Infinity : beat < 4.68 ? 4.7 - beat : 0
+  }, { wakeOn: scrollYProgress })
 
   const jump = (i: number) => {
     const el = root.current!

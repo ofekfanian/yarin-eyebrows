@@ -58,7 +58,7 @@ function Syllabus({ id, pick }: { id: string; pick: (id: string) => void }) {
         ))}
       </div>
       <div className="syl__grid">
-        <div className="syl__art">
+        <div className="syl__art" data-tone-live>
           <LessonBrow step={step} total={course.lessons.length} label={`גבה שמתמלאת עם כל שיעור, שיעור ${step + 1} מתוך ${course.lessons.length}`} />
           <p aria-hidden="true"><b>{step + 1}</b> / {course.lessons.length}</p>
         </div>

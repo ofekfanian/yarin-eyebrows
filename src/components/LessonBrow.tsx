@@ -12,13 +12,13 @@ export function LessonBrow({ step, total, label }: { step: number; total: number
   const canvas = useRef<HTMLCanvasElement>(null), p = useRef(0)
   const hairs = useMemo(() => makeHairs(E, 860, 19, true), []), line = useMemo(() => outline(E), [])
 
-  useCanvas(canvas, (ctx, w, h, t, dt) => {
+  useCanvas(canvas, (ctx, w, h, _t, dt) => {
     const to = (step + 1) / total
     p.current += (to - p.current) * (calm ? 1 : 1 - Math.exp(-dt * 3.2))
     const v = p.current, s = Math.min(w / 1000, h / 430)
     ctx.save(); ctx.translate((w - 1000 * s) / 2, (h - 430 * s) / 2); ctx.scale(s, s)
     ctx.strokeStyle = ctx.fillStyle = tone.accent
-    ctx.globalAlpha = mix(0.95, 0.25, smooth(v, 0.4, 1)); ctx.lineWidth = 2.2; ctx.setLineDash([9, 9]); ctx.lineDashOffset = calm ? 0 : -t * 10
+    ctx.globalAlpha = mix(0.95, 0.25, smooth(v, 0.4, 1)); ctx.lineWidth = 2.2; ctx.setLineDash([9, 9]);
     ctx.beginPath(); line.forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]))); ctx.closePath(); ctx.stroke(); ctx.setLineDash([])
     ctx.globalAlpha = 1 - smooth(v, 0.55, 0.9)
     for (const q of DOTS) { ctx.beginPath(); ctx.arc(q[0], q[1], 8, 0, 7); ctx.fill() }
@@ -28,9 +28,10 @@ export function LessonBrow({ step, total, label }: { step: number; total: number
       const g = clamp((full * 1.12 - q.r) * 9)
       if (!g) continue
       ctx.fillStyle = tone.hair[q.tone]; ctx.globalAlpha = mix(0.6, 0.95, v)
-      drawHair(ctx, q, g, q.wild * 0.7 * (1 - smooth(v, 0.2, 0.85)) + (calm ? 0 : Math.sin(t * 1.1 - q.u * 5) * 0.015), 1)
+      drawHair(ctx, q, g, q.wild * 0.7 * (1 - smooth(v, 0.2, 0.85)), 1)
     }
     ctx.restore()
+    return Math.abs(to - v) < 0.002 ? Infinity : 0
   })
   return <canvas ref={canvas} role="img" aria-label={label} />
 }

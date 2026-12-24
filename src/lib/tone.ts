@@ -44,7 +44,7 @@ export function palette(bg: number): Palette {
     dark, ink: shade(ink), accent: shade(accent),
     hair: dark ? [shade(0.95), shade(0.92), shade(0.88), shade(0.84)] : [shade(0.19), shade(0.22), shade(0.26), shade(0.3)],
     vars: {
-      '--bg': shade(bg), '--veil': shade(bg, 0.88), '--surface': shade(surface), '--line': shade(dark ? bg + 0.17 : bg - 0.075),
+      '--bg': shade(bg), '--veil': shade(bg, 0.96), '--surface': shade(surface), '--line': shade(dark ? bg + 0.17 : bg - 0.075),
       '--ink': shade(ink), '--soft': shade(soft), '--accent': shade(accent),
       '--strong': shade(strong), '--strong-line': shade(dark ? 0.86 : 0.36), '--on-strong': shade(onStrong), '--on-strong-soft': shade(dark ? 0.42 : 0.84),
       '--glow': shade(dark ? 0.74 : 0.7), '--shine': shade(dark ? 0.5 : 0.93),
@@ -52,18 +52,28 @@ export function palette(bg: number): Palette {
   }
 }
 
-/* what the canvases read on every frame */
-export const live: Palette = palette(0.968)
+/* what the canvases draw with. Every tone on the site is light, so ink and accent are the same all the way down */
+export const live: Palette = palette(0.9)
 
-/* a few hundred ready palettes, so scrolling only looks one up */
-const cache = new Map<number, Palette>()
-const at = (l: number) => { const k = Math.round(l * 400); let p = cache.get(k); if (!p) { p = palette(k / 400); cache.set(k, p) } return p }
+const LIGHT = 0.968, DEEP = 0.868
+const green = (l: number) => linear(l)[1] ** (1 / 2.4)
+const deep = (l: number) => clamp((green(LIGHT) - green(l)) / (green(LIGHT) - green(DEEP)))
 
-/** Sections carry data-tone="from,to". Between two sections the tone glides from one to the next. */
+/** Sections carry data-tone="from,to". Between two sections the tone glides from one to the next.
+    Only the opacity of one fixed layer changes while scrolling, which costs the phone almost nothing.
+    Cards and lines get the shade of their own section once, when the page opens. */
 export function useTone(key: unknown) {
   useEffect(() => {
     const root = document.documentElement, meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    let stops: [number, number][] = [], raf = 0, last = 0, now = -1, shown: Palette | null = null
+    const veil = document.createElement('div'), sticky = document.querySelectorAll<HTMLElement>('[data-tone-live]')
+    veil.className = 'tone'; veil.style.background = shade(DEEP); document.body.prepend(veil)
+    const base = { ...palette(LIGHT).vars, '--accent': palette(DEEP).vars['--accent'] }
+    for (const k in base) root.style.setProperty(k, base[k as keyof typeof base])
+    document.querySelectorAll<HTMLElement>('[data-tone]').forEach((el) => {
+      const [a, b] = el.dataset.tone!.split(',').map(Number), v = palette((a + b) / 2).vars
+      for (const k of ['--bg', '--surface', '--line']) el.style.setProperty(k, v[k])
+    })
+    let stops: [number, number][] = [], raf = 0, last = 0, now = -1
     const measure = () => {
       stops = []
       document.querySelectorAll<HTMLElement>('[data-tone]').forEach((el) => {
@@ -73,7 +83,7 @@ export function useTone(key: unknown) {
     }
     const target = () => {
       const y = scrollY + innerHeight * 0.56
-      if (!stops.length) return 0.968
+      if (!stops.length) return LIGHT
       if (y <= stops[0][0]) return stops[0][1]
       for (let i = 1; i < stops.length; i++) if (y <= stops[i][0]) { const [a, x] = stops[i - 1], [b, z] = stops[i]; return mix(x, z, smooth(y, a, b)) }
       return stops[stops.length - 1][1]
@@ -83,20 +93,17 @@ export function useTone(key: unknown) {
       last = ms
       now = now < 0 ? t : now + (t - now) * (1 - Math.exp(-dt * 11))
       if (Math.abs(t - now) < 0.0008) now = t
-      const p = at(now)
-      if (p !== shown) {
-        shown = p; Object.assign(live, p)
-        for (const k in p.vars) root.style.setProperty(k, p.vars[k])
-        meta?.setAttribute('content', p.vars['--bg'])
-      }
-      raf = now === t ? 0 : requestAnimationFrame(tick)
-      if (!raf) last = 0
+      veil.style.opacity = deep(now).toFixed(3)
+      sticky.forEach((el) => { el.style.backgroundColor = shade(now) })
+      if (now !== t) { raf = requestAnimationFrame(tick); return }
+      raf = last = 0
+      meta?.setAttribute('content', shade(now))
     }
     const wake = () => { if (!raf) raf = requestAnimationFrame(tick) }
     const ro = new ResizeObserver(() => { measure(); wake() })
     ro.observe(document.body)
     measure(); wake()
     addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake)
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', wake); removeEventListener('resize', wake) }
+    return () => { veil.remove(); cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('scroll', wake); removeEventListener('resize', wake) }
   }, [key])
 }
