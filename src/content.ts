@@ -23,7 +23,7 @@ export interface Service {
 }
 
 export const services: Service[] = [
-  { id: 'brow', name: 'עיצוב גבות', text: 'עיצוב, מיתוח ופינצטה', price: 60, icon: 'brow' },
+  { id: 'brow', name: 'עיצוב גבות', text: 'עיצוב, מיתוח ופינצטה', price: 70, icon: 'brow' },
   { id: 'tint', name: 'צבע בגבות', text: 'צביעת גבות מקצועית', price: 10, icon: 'tint' },
   { id: 'lip', name: 'שפם', text: 'הסרת שיער בשפם', price: 10, icon: 'lip' },
   { id: 'nose', name: 'אף', text: 'הסרת שיער באף', price: 10, icon: 'nose' },
